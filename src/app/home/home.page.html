@@ -1,21 +1,551 @@
-<ion-header [translucent]="true">
+
+<ion-header class="main-header">
   <ion-toolbar>
-    <ion-title> Blank </ion-title>
+    <div class="header-content">
+      <div class="brand">
+        <div class="brand-icon">
+          <ion-icon name="location-outline"></ion-icon>
+        </div>
+        <div class="brand-text">
+          <ion-title>GeoReporte</ion-title>
+          <span>Tu ciudad, mejor</span>
+        </div>
+      </div>
+
+      <div class="connection-status">
+        <span class="status-dot"></span>
+        <span>En línea</span>
+      </div>
+    </div>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content [fullscreen]="true" class="home-content">
+  <div class="dashboard-container">
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>
-      Start with Ionic
-      <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a>
-    </p>
+    <!-- MENSAJE DE CONFIRMACION -->
+    <div class="success-message" *ngIf="mensajeExito" role="status">
+      <ion-icon name="checkmark-circle-outline"></ion-icon>
+      {{ mensajeExito }}
+    </div>
+
+    <!-- BIENVENIDA -->
+    <section class="welcome-section">
+      <div>
+        <p class="welcome-label">PLATAFORMA CIUDADANA</p>
+        <h1>Hola, bienvenido</h1>
+        <p class="welcome-description">
+          Ayúdanos a construir una ciudad mejor.
+          Reporta y consulta incidencias urbanas.
+        </p>
+      </div>
+
+      <div class="welcome-icon">
+        <ion-icon name="location-outline"></ion-icon>
+      </div>
+    </section>
+
+    <!-- RESUMEN GENERAL -->
+    <section class="summary-section">
+      <div class="section-heading">
+        <h2>Resumen general</h2>
+        <span class="section-subtitle">Actividad registrada</span>
+      </div>
+
+      <ion-grid class="stats-grid">
+        <ion-row>
+
+          <ion-col size="6">
+            <ion-card class="stat-card">
+              <ion-card-content>
+                <div class="stat-icon blue-icon">
+                  <ion-icon name="document-text-outline"></ion-icon>
+                </div>
+                <h3>{{ totalReportes | number:'2.0-0' }}</h3>
+                <p>Reportes totales</p>
+                <span class="stat-detail">Registrados</span>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+
+          <ion-col size="6">
+            <ion-card class="stat-card">
+              <ion-card-content>
+                <div class="stat-icon orange-icon">
+                  <ion-icon name="time-outline"></ion-icon>
+                </div>
+                <h3>{{ pendientes | number:'2.0-0' }}</h3>
+                <p>Pendientes</p>
+                <span class="stat-detail">Por atender</span>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+
+          <ion-col size="6">
+            <ion-card class="stat-card">
+              <ion-card-content>
+                <div class="stat-icon purple-icon">
+                  <ion-icon name="alert-circle-outline"></ion-icon>
+                </div>
+                <h3>{{ enRevision | number:'2.0-0' }}</h3>
+                <p>En revisión</p>
+                <span class="stat-detail">En evaluación</span>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+
+          <ion-col size="6">
+            <ion-card class="stat-card">
+              <ion-card-content>
+                <div class="stat-icon green-icon">
+                  <ion-icon name="checkmark-circle-outline"></ion-icon>
+                </div>
+                <h3>{{ resueltos | number:'2.0-0' }}</h3>
+                <p>Resueltos</p>
+                <span class="stat-detail">Atendidos</span>
+              </ion-card-content>
+            </ion-card>
+          </ion-col>
+
+        </ion-row>
+      </ion-grid>
+    </section>
+
+    <!-- CONSULTA API REST -->
+    <section class="summary-section api-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Conexión API REST</h2>
+          <span class="section-subtitle">
+            Información obtenida desde un servidor externo
+          </span>
+        </div>
+
+        <ion-badge [color]="
+          cargandoApi ? 'warning' :
+          mensajeApi ? 'success' :
+          errorApi ? 'danger' : 'medium'
+        ">
+          {{ cargandoApi ? 'Consultando' :
+             mensajeApi ? 'Conectado' :
+             errorApi ? 'Sin conexión' : 'Pendiente' }}
+        </ion-badge>
+      </div>
+
+      <ion-card class="stat-card">
+        <ion-card-content>
+
+          <div class="stat-icon blue-icon">
+            <ion-icon name="cloud-download-outline"></ion-icon>
+          </div>
+
+          <h3>JSONPlaceholder</h3>
+          <p>Servicio de prueba de integración REST</p>
+
+          <div *ngIf="cargandoApi">
+            Consultando información del servidor...
+          </div>
+
+          <div class="success-message" *ngIf="mensajeApi">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+            {{ mensajeApi }}
+          </div>
+
+          <div class="error-message" *ngIf="errorApi">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            {{ errorApi }}
+          </div>
+
+          <button
+            type="button"
+            class="device-button"
+            (click)="consultarReportesApi()"
+            [disabled]="cargandoApi">
+
+            <ion-icon name="refresh-outline"></ion-icon>
+            Consultar API nuevamente
+
+          </button>
+
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card
+        class="report-card"
+        *ngFor="let reporteApi of reportesApi">
+
+        <ion-card-content>
+
+          <span class="report-id">
+            Registro externo #{{ reporteApi.id }}
+          </span>
+
+          <h3>{{ reporteApi.title }}</h3>
+          <p>{{ reporteApi.body }}</p>
+
+          <ion-badge color="primary">
+            Usuario {{ reporteApi.userId }}
+          </ion-badge>
+
+        </ion-card-content>
+      </ion-card>
+
+    </section>
+
+    <!-- BOTON NUEVO REPORTE -->
+    <section class="create-section">
+      <button
+        type="button"
+        class="create-banner"
+        (click)="abrirFormulario()">
+
+        <div class="create-icon">
+          <ion-icon name="add-circle-outline"></ion-icon>
+        </div>
+
+        <div class="create-text">
+          <h2>¿Detectaste un problema?</h2>
+          <p>Registra una incidencia y ayúdanos a solucionarla.</p>
+        </div>
+
+      </button>
+    </section>
+
+    <!-- FORMULARIO -->
+    <section class="form-section" *ngIf="mostrarFormulario">
+
+      <div class="form-heading">
+        <div>
+          <h2>Registrar incidencia</h2>
+          <p>Completa los datos del problema detectado.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar formulario"
+          (click)="cancelarFormulario()">
+
+          <ion-icon name="close-circle-outline"></ion-icon>
+        </button>
+      </div>
+
+      <form #reporteForm="ngForm" (ngSubmit)="registrarReporte()">
+
+        <!-- CATEGORIA -->
+        <div class="form-field">
+          <label for="categoria">Tipo de incidencia *</label>
+
+          <select
+            id="categoria"
+            name="categoria"
+            [(ngModel)]="nuevoReporte.categoria"
+            required>
+
+            <option value="" disabled>
+              Selecciona una categoría
+            </option>
+
+            <option value="Baches">Baches</option>
+            <option value="Luminarias">Luminarias</option>
+            <option value="Basurales">Basurales</option>
+            <option value="Fugas de agua">Fugas de agua</option>
+            <option value="Otros">Otros problemas</option>
+
+          </select>
+        </div>
+
+        <!-- TITULO -->
+        <div class="form-field">
+          <label for="titulo">Título del reporte *</label>
+
+          <input
+            id="titulo"
+            name="titulo"
+            type="text"
+            placeholder="Ejemplo: Bache en la calle"
+            [(ngModel)]="nuevoReporte.titulo"
+            maxlength="80"
+            required>
+        </div>
+
+        <!-- DESCRIPCION -->
+        <div class="form-field">
+          <label for="descripcion">Descripción del problema *</label>
+
+          <textarea
+            id="descripcion"
+            name="descripcion"
+            rows="4"
+            placeholder="Describe el problema que observaste..."
+            [(ngModel)]="nuevoReporte.descripcion"
+            maxlength="500"
+            required>
+          </textarea>
+        </div>
+
+        <!-- UBICACION -->
+        <div class="form-field">
+          <label for="ubicacion">Ubicación *</label>
+
+          <input
+            id="ubicacion"
+            name="ubicacion"
+            type="text"
+            placeholder="Indica calle, avenida o sector"
+            [(ngModel)]="nuevoReporte.ubicacion"
+            maxlength="160"
+            required>
+        </div>
+
+        <!-- CAMARA Y GPS -->
+        <div class="device-actions">
+
+          <!-- CAMARA -->
+          <div class="device-action">
+
+            <button
+              type="button"
+              class="device-button"
+              (click)="tomarFotografia()"
+              [disabled]="tomandoFotografia">
+
+              <ion-icon name="camera-outline"></ion-icon>
+
+              {{ tomandoFotografia
+                ? 'Abriendo cámara...'
+                : 'Tomar fotografía' }}
+
+            </button>
+
+            <p>
+              Adjunta una imagen como evidencia (opcional).
+            </p>
+
+            <!-- VISTA PREVIA DE LA FOTO -->
+            <div class="photo-preview" *ngIf="fotoUrl">
+
+              <img
+                [src]="fotoUrl"
+                alt="Fotografía de la incidencia">
+
+              <span>Fotografía adjunta</span>
+
+            </div>
+
+          </div>
+
+          <!-- GPS -->
+          <div class="device-action">
+
+            <button
+              type="button"
+              class="device-button"
+              (click)="obtenerUbicacion()"
+              [disabled]="obteniendoUbicacion">
+
+              <ion-icon name="locate-outline"></ion-icon>
+
+              {{ obteniendoUbicacion
+                ? 'Obteniendo ubicación...'
+                : 'Obtener mi ubicación GPS' }}
+
+            </button>
+
+            <p>
+              Usa el GPS del dispositivo para completar las coordenadas.
+            </p>
+
+          </div>
+
+        </div>
+
+        <!-- MENSAJE DE ERROR -->
+        <div class="error-message" *ngIf="mensajeError" role="alert">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          {{ mensajeError }}
+        </div>
+
+        <p class="required-note">
+          * Campos obligatorios
+        </p>
+
+        <!-- BOTONES DEL FORMULARIO -->
+        <div class="form-actions">
+
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="cancelarFormulario()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="!reporteForm.valid">
+
+            <ion-icon name="save-outline"></ion-icon>
+            Registrar reporte
+
+          </button>
+
+        </div>
+
+      </form>
+    </section>
+
+    <!-- CATEGORIAS -->
+    <section class="categories-section">
+
+      <div class="section-heading">
+        <h2>Tipos de incidencias</h2>
+      </div>
+
+      <div class="categories-grid">
+
+        <div class="category-item">
+          <div class="category-icon road-icon">
+            <ion-icon name="construct-outline"></ion-icon>
+          </div>
+          <span>Baches</span>
+        </div>
+
+        <div class="category-item">
+          <div class="category-icon light-icon">
+            <ion-icon name="bulb-outline"></ion-icon>
+          </div>
+          <span>Luminarias</span>
+        </div>
+
+        <div class="category-item">
+          <div class="category-icon trash-icon">
+            <ion-icon name="trash-outline"></ion-icon>
+          </div>
+          <span>Basurales</span>
+        </div>
+
+        <div class="category-item">
+          <div class="category-icon water-icon">
+            <ion-icon name="water-outline"></ion-icon>
+          </div>
+          <span>Fugas de agua</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- REPORTES RECIENTES -->
+    <section class="reports-section">
+
+      <div class="section-heading reports-heading">
+        <div>
+          <h2>Incidencias recientes</h2>
+          <span class="section-subtitle">
+            Últimos reportes registrados
+          </span>
+        </div>
+
+        <ion-badge color="primary">
+          {{ totalReportes }}
+        </ion-badge>
+      </div>
+
+      <ion-card
+        class="report-card"
+        *ngFor="let reporte of reportes">
+
+        <ion-card-content>
+
+          <div class="report-top">
+
+            <div class="report-type">
+
+              <div
+                class="report-icon"
+                [class.road-icon]="reporte.categoria === 'Baches'"
+                [class.light-icon]="reporte.categoria === 'Luminarias'"
+                [class.trash-icon]="reporte.categoria === 'Basurales'"
+                [class.water-icon]="reporte.categoria === 'Fugas de agua'">
+
+                <ion-icon
+                  [name]="
+                    reporte.categoria === 'Baches' ? 'construct-outline' :
+                    reporte.categoria === 'Luminarias' ? 'bulb-outline' :
+                    reporte.categoria === 'Basurales' ? 'trash-outline' :
+                    reporte.categoria === 'Fugas de agua' ? 'water-outline' :
+                    'warning-outline'
+                  ">
+                </ion-icon>
+
+              </div>
+
+              <div>
+                <h3>{{ reporte.titulo }}</h3>
+
+                <span class="report-id">
+                  Reporte #{{ reporte.id }}
+                </span>
+              </div>
+
+            </div>
+
+            <ion-badge
+              [color]="
+                reporte.estado === 'Pendiente' ? 'warning' :
+                reporte.estado === 'Resuelto' ? 'success' :
+                'tertiary'
+              ">
+
+              {{ reporte.estado }}
+
+            </ion-badge>
+
+          </div>
+
+          <div class="report-location">
+            <ion-icon name="location-outline"></ion-icon>
+            <span>{{ reporte.ubicacion }}</span>
+          </div>
+
+          <!-- FOTOGRAFIA DEL REPORTE -->
+          <img
+            *ngIf="reporte.foto"
+            class="report-photo"
+            [src]="convertirRutaFoto(reporte.foto)"
+            alt="Evidencia fotográfica del reporte">
+
+          <div class="report-footer">
+            <span>{{ reporte.fecha }}</span>
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </div>
+
+        </ion-card-content>
+      </ion-card>
+
+      <div class="empty-reports" *ngIf="reportes.length === 0">
+        <ion-icon name="document-text-outline"></ion-icon>
+        <p>Aún no hay incidencias registradas.</p>
+      </div>
+
+    </section>
+
+    <!-- INFORMACION -->
+    <section class="information-section">
+
+      <ion-icon name="warning-outline"></ion-icon>
+
+      <div>
+        <h3>Tu participación importa</h3>
+
+        <p>
+          Cada reporte contribuye a mejorar los espacios
+          públicos y la calidad de vida de la comunidad.
+        </p>
+      </div>
+
+    </section>
+
   </div>
 </ion-content>
